@@ -18,3 +18,17 @@ spring:
 
 server:
   port: 8080
+
+app:
+  admin:
+    name: Super Admin
+    email: ${ADMIN_EMAIL:admin@courtbook.com}
+    password: ${ADMIN_PASSWORD:Admin@12345}
+  jwt:
+    secret: ${JWT_SECRET:change-this-dev-secret-key-at-least-32-chars}
+    access-token-minutes: 15
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:199341654898-fi5ggs7dnhf5oiukuj9h7bjrcj63gm27.apps.googleusercontent.com}
+  seed-demo-data: true

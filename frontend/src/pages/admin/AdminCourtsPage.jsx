@@ -3,10 +3,14 @@ import DataTable from '../../components/DataTable'
 import Toast from '../../components/Toast'
 import { getCourts, toggleCourtStatus } from '../../api/adminApi'
 
+const PAGE_SIZE = 10
+
 export default function AdminCourtsPage() {
   const [courts, setCourts] = useState([])
   const [searchInput, setSearchInput] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [page, setPage] = useState(0)
+  const [totalItems, setTotalItems] = useState(0)
+  const [totalPages, setTotalPages] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
@@ -14,21 +18,14 @@ export default function AdminCourtsPage() {
   const [toast, setToast] = useState(null)
 
   useEffect(() => {
-    if (searchInput === debouncedSearch) return
-    const timer = setTimeout(() => {
-      setLoading(true)
-      setDebouncedSearch(searchInput)
-    }, 200)
-    return () => clearTimeout(timer)
-  }, [searchInput, debouncedSearch])
-
-  useEffect(() => {
     let cancelled = false
 
-    getCourts({ search: debouncedSearch })
-      .then((data) => {
+    getCourts({ page, size: PAGE_SIZE })
+      .then((result) => {
         if (!cancelled) {
-          setCourts(data)
+          setCourts(result.items)
+          setTotalItems(result.totalItems)
+          setTotalPages(result.totalPages)
           setError('')
         }
       })
@@ -46,7 +43,13 @@ export default function AdminCourtsPage() {
     return () => {
       cancelled = true
     }
-  }, [debouncedSearch, refreshKey])
+  }, [page, refreshKey])
+
+  const handlePageChange = (nextPage) => {
+    setLoading(true)
+    setError('')
+    setPage(nextPage)
+  }
 
   const handleRetry = () => {
     setLoading(true)
@@ -55,9 +58,10 @@ export default function AdminCourtsPage() {
   }
 
   const handleToggleStatus = async (court) => {
+    const nextActive = court.status !== 'ACTIVE'
     setTogglingId(court.id)
     try {
-      const updated = await toggleCourtStatus(court.id)
+      const updated = await toggleCourtStatus(court.id, nextActive)
       setCourts((prev) =>
         prev.map((item) => (item.id === updated.id ? updated : item))
       )
@@ -79,6 +83,17 @@ export default function AdminCourtsPage() {
       setTogglingId(null)
     }
   }
+
+  const normalizedQuery = searchInput.trim().toLowerCase()
+  const filteredCourts = normalizedQuery
+    ? courts.filter(
+        (court) =>
+          court.name.toLowerCase().includes(normalizedQuery) ||
+          court.ownerName.toLowerCase().includes(normalizedQuery) ||
+          court.city.toLowerCase().includes(normalizedQuery) ||
+          court.sport.toLowerCase().includes(normalizedQuery)
+      )
+    : courts
 
   const columns = [
     {
@@ -207,18 +222,18 @@ export default function AdminCourtsPage() {
 
       <DataTable
         columns={columns}
-        data={courts}
+        data={filteredCourts}
         loading={loading}
         error={error}
         onRetry={handleRetry}
-        emptyTitle={debouncedSearch ? 'No matching courts' : 'No courts found'}
+        emptyTitle={normalizedQuery ? 'No matching courts' : 'No courts found'}
         emptyDescription={
-          debouncedSearch
-            ? `No courts matched "${debouncedSearch}".`
+          normalizedQuery
+            ? `No courts on this page matched "${searchInput.trim()}".`
             : 'There are no courts registered on the platform yet.'
         }
         emptyAction={
-          debouncedSearch ? (
+          normalizedQuery ? (
             <button
               type="button"
               onClick={() => setSearchInput('')}
@@ -228,6 +243,13 @@ export default function AdminCourtsPage() {
             </button>
           ) : null
         }
+        pagination={{
+          page,
+          size: PAGE_SIZE,
+          totalItems,
+          totalPages,
+          onPageChange: handlePageChange,
+        }}
       />
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />

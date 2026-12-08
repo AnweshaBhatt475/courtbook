@@ -9,6 +9,7 @@ export default function DataTable({
   emptyAction = null,
   rowKey = 'id',
   skeletonRows = 5,
+  pagination = null,
 }) {
   if (error) {
     return (
@@ -44,6 +45,19 @@ export default function DataTable({
       </div>
     )
   }
+
+  const showPagination =
+    pagination && !loading && pagination.totalItems > 0
+
+  const startItem = showPagination
+    ? pagination.page * pagination.size + 1
+    : 0
+  const endItem = showPagination
+    ? Math.min(
+        (pagination.page + 1) * pagination.size,
+        pagination.totalItems
+      )
+    : 0
 
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs">
@@ -121,6 +135,41 @@ export default function DataTable({
           </tbody>
         </table>
       </div>
+
+      {showPagination && (
+        <div className="flex flex-col gap-3 border-t border-gray-200 bg-gray-50/60 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-gray-600">
+            Showing <span className="font-semibold text-gray-900">{startItem}</span>
+            {' - '}
+            <span className="font-semibold text-gray-900">{endItem}</span> of{' '}
+            <span className="font-semibold text-gray-900">
+              {pagination.totalItems}
+            </span>
+          </p>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={pagination.page <= 0}
+              onClick={() => pagination.onPageChange(pagination.page - 1)}
+              className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Previous
+            </button>
+            <span className="px-2 text-xs font-medium text-gray-600">
+              Page {pagination.page + 1} of {Math.max(1, pagination.totalPages)}
+            </span>
+            <button
+              type="button"
+              disabled={pagination.page + 1 >= pagination.totalPages}
+              onClick={() => pagination.onPageChange(pagination.page + 1)}
+              className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

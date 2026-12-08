@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom'
 
-const navItems = [
+const defaultAdminNavItems = [
   {
     to: '/admin/dashboard',
     label: 'Dashboard',
@@ -65,7 +65,14 @@ const navItems = [
   },
 ]
 
-export default function Sidebar({ isOpen, onClose, onLogout }) {
+export default function Sidebar({
+  isOpen,
+  onClose,
+  onLogout,
+  items = defaultAdminNavItems,
+  subtitle = 'Super Admin',
+  navLabel = 'Admin navigation',
+}) {
   return (
     <>
       {isOpen && (
@@ -90,7 +97,7 @@ export default function Sidebar({ isOpen, onClose, onLogout }) {
               <p className="text-sm font-bold leading-tight text-gray-900">
                 CourtBook
               </p>
-              <p className="text-xs text-gray-500">Super Admin</p>
+              <p className="text-xs text-gray-500">{subtitle}</p>
             </div>
           </div>
 
@@ -116,8 +123,8 @@ export default function Sidebar({ isOpen, onClose, onLogout }) {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 p-4" aria-label="Admin navigation">
-          {navItems.map((item) => (
+        <nav className="flex-1 space-y-1 p-4" aria-label={navLabel}>
+          {items.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

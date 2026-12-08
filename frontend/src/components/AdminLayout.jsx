@@ -1,17 +1,24 @@
 import { useState } from 'react'
 import { Navigate, Outlet, useNavigate } from 'react-router-dom'
 import Sidebar from './Sidebar'
-import { clearStoredAuth, getStoredAuth } from '../api/adminApi'
+import {
+  clearStoredAuth,
+  getHomePathForRole,
+  getStoredAuth,
+} from '../api/authApi'
 
 export default function AdminLayout() {
   const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const { user, token } = getStoredAuth()
-  const isAdmin = Boolean(token && user && user.role === 'ADMIN')
 
-  if (!isAdmin) {
+  if (!token || !user) {
     return <Navigate to="/login" replace />
+  }
+
+  if (user.role !== 'ADMIN') {
+    return <Navigate to={getHomePathForRole(user.role)} replace />
   }
 
   const handleLogout = () => {
@@ -50,7 +57,7 @@ export default function AdminLayout() {
                 />
               </svg>
             </button>
-            <span className="text-sm font-medium text-gray-500 hidden sm:inline">
+            <span className="hidden text-sm font-medium text-gray-500 sm:inline">
               CourtBook Admin Console
             </span>
           </div>

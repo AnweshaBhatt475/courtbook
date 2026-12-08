@@ -7,9 +7,12 @@ import {
   approveOwner,
   blockOwner,
   getOwners,
+  getOwnerTabCounts,
   rejectOwner,
   unblockOwner,
 } from '../../api/adminApi'
+
+const PAGE_SIZE = 10
 
 const OWNER_TABS = [
   { key: 'PENDING', label: 'Pending' },
@@ -30,11 +33,15 @@ export default function AdminOwnersPage() {
   const [activeTab, setActiveTab] = useState('PENDING')
   const [searchInput, setSearchInput] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [page, setPage] = useState(0)
   const [owners, setOwners] = useState([])
+  const [totalItems, setTotalItems] = useState(0)
+  const [totalPages, setTotalPages] = useState(0)
   const [counts, setCounts] = useState({ PENDING: 0, ACTIVE: 0, BLOCKED: 0 })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
+  const [countsRefreshKey, setCountsRefreshKey] = useState(0)
 
   const [pendingAction, setPendingAction] = useState(null)
   const [actionLoading, setActionLoading] = useState(false)
@@ -44,10 +51,29 @@ export default function AdminOwnersPage() {
     if (searchInput === debouncedSearch) return
     const timer = setTimeout(() => {
       setLoading(true)
+      setPage(0)
       setDebouncedSearch(searchInput)
-    }, 200)
+    }, 400)
     return () => clearTimeout(timer)
   }, [searchInput, debouncedSearch])
+
+  useEffect(() => {
+    let cancelled = false
+
+    getOwnerTabCounts()
+      .then((nextCounts) => {
+        if (!cancelled) {
+          setCounts(nextCounts)
+        }
+      })
+      .catch(() => {
+        // Tab count badges are supplemental; main list handles errors.
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [countsRefreshKey])
 
   useEffect(() => {
     let cancelled = false
@@ -55,11 +81,14 @@ export default function AdminOwnersPage() {
     getOwners({
       status: activeTab,
       search: debouncedSearch,
+      page,
+      size: PAGE_SIZE,
     })
       .then((result) => {
         if (!cancelled) {
           setOwners(result.items)
-          setCounts(result.counts)
+          setTotalItems(result.totalItems)
+          setTotalPages(result.totalPages)
           setError('')
         }
       })
@@ -77,19 +106,27 @@ export default function AdminOwnersPage() {
     return () => {
       cancelled = true
     }
-  }, [activeTab, debouncedSearch, refreshKey])
+  }, [activeTab, debouncedSearch, page, refreshKey])
 
   const handleTabChange = (nextTab) => {
     if (nextTab === activeTab) return
     setLoading(true)
     setError('')
+    setPage(0)
     setActiveTab(nextTab)
+  }
+
+  const handlePageChange = (nextPage) => {
+    setLoading(true)
+    setError('')
+    setPage(nextPage)
   }
 
   const handleRetry = () => {
     setLoading(true)
     setError('')
     setRefreshKey((k) => k + 1)
+    setCountsRefreshKey((k) => k + 1)
   }
 
   const openConfirm = (type, owner) => {
@@ -165,7 +202,12 @@ export default function AdminOwnersPage() {
 
       setPendingAction(null)
       setLoading(true)
-      setRefreshKey((k) => k + 1)
+      if (owners.length === 1 && page > 0) {
+        setPage((prev) => prev - 1)
+      } else {
+        setRefreshKey((k) => k + 1)
+      }
+      setCountsRefreshKey((k) => k + 1)
     } catch (err) {
       setToast({
         id: Date.now(),
@@ -199,7 +241,9 @@ export default function AdminOwnersPage() {
       key: 'phone',
       header: 'Phone',
       render: (owner) => (
-        <span className="whitespace-nowrap text-gray-600">{owner.phone}</span>
+        <span className="whitespace-nowrap text-gray-600">
+          {owner.phone || '-'}
+        </span>
       ),
     },
     {
@@ -340,6 +384,13 @@ export default function AdminOwnersPage() {
             </button>
           ) : null
         }
+        pagination={{
+          page,
+          size: PAGE_SIZE,
+          totalItems,
+          totalPages,
+          onPageChange: handlePageChange,
+        }}
       />
 
       <ConfirmDialog
