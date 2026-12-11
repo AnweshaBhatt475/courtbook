@@ -320,9 +320,10 @@ export default function PublicCourtsPage() {
           <>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {courts.map((court) => (
-                <article
+                <Link
                   key={court.id}
-                  className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs transition-shadow hover:shadow-md"
+                  to={`/courts/${court.id}`}
+                  className="block overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs transition-shadow hover:shadow-md focus:outline-none focus:ring-2 focus:ring-green-600/30"
                 >
                   <CourtImage
                     imageUrl={court.imageUrl}
@@ -347,7 +348,7 @@ export default function PublicCourtsPage() {
                       </p>
                     )}
                   </div>
-                </article>
+                </Link>
               ))}
             </div>
 

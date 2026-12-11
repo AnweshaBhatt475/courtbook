@@ -87,6 +87,12 @@ public class CourtService {
         return PagedResponse.from(courtsPage);
     }
 
+    @Transactional(readOnly = true)
+    public PublicCourtDetailDto getPublicCourt(UUID courtId) {
+        return courtRepository.findPublicCourtDetailById(courtId, UserStatus.ACTIVE)
+                .orElseThrow(() -> AppException.notFound("Court not found"));
+    }
+
     private static void applyFields(Court court, CourtRequest request) {
         court.setName(request.name().trim());
         court.setSport(request.sport().trim());

@@ -1,6 +1,9 @@
 package com.courtbook.courtbook.court;
 
+import java.util.UUID;
+
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,5 +32,11 @@ public class PublicCourtController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         return courtService.getPublicCourts(city, sport, page, size);
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Get details of an active court owned by an active owner")
+    public PublicCourtDetailDto getPublicCourt(@PathVariable UUID id) {
+        return courtService.getPublicCourt(id);
     }
 }

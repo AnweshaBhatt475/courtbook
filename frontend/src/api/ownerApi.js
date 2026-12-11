@@ -42,3 +42,16 @@ export async function updateOwnerCourt(courtId, payload) {
   })
   return data
 }
+
+export async function getCourtSlotTemplates(courtId) {
+  const { data } = await apiClient.get(`/owner/courts/${courtId}/slot-templates`)
+  return Array.isArray(data) ? data : []
+}
+
+export async function replaceCourtSlotTemplates(courtId, templates) {
+  const { data } = await apiClient.put(
+    `/owner/courts/${courtId}/slot-templates`,
+    templates
+  )
+  return Array.isArray(data) ? data : []
+}

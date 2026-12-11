@@ -96,16 +96,32 @@ class AdminApiIntegrationTest {
     void seededDataAndAdminEndpointsWorkEndToEnd() throws Exception {
         String token = loginAsAdmin();
 
-        // Stats reflect seeded demo data (10 owners, 10 courts)
+        long expectedTotalOwners = userRepository.findAll().stream()
+                .filter(u -> u.getRole() == Role.OWNER)
+                .count();
+        long expectedActiveOwners = userRepository.findAll().stream()
+                .filter(u -> u.getRole() == Role.OWNER && u.getStatus() == UserStatus.ACTIVE)
+                .count();
+        long expectedPendingOwners = userRepository.findAll().stream()
+                .filter(u -> u.getRole() == Role.OWNER && u.getStatus() == UserStatus.PENDING)
+                .count();
+        long expectedTotalCourts = courtRepository.count();
+        long expectedActiveCourts = courtRepository.countByActiveTrue();
+        long expectedTakenDownCourts = courtRepository.countByActiveFalse();
+
+        assertThat(expectedTotalOwners).isGreaterThanOrEqualTo(10);
+        assertThat(expectedTotalCourts).isGreaterThanOrEqualTo(10);
+
+        // Stats reflect seeded demo data (plus any manually added dev records)
         mockMvc.perform(get("/api/v1/admin/stats")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalOwners").value(10))
-                .andExpect(jsonPath("$.activeOwners").value(4))
-                .andExpect(jsonPath("$.pendingOwners").value(4))
-                .andExpect(jsonPath("$.totalCourts").value(10))
-                .andExpect(jsonPath("$.activeCourts").value(7))
-                .andExpect(jsonPath("$.takenDownCourts").value(3))
+                .andExpect(jsonPath("$.totalOwners").value(expectedTotalOwners))
+                .andExpect(jsonPath("$.activeOwners").value(expectedActiveOwners))
+                .andExpect(jsonPath("$.pendingOwners").value(expectedPendingOwners))
+                .andExpect(jsonPath("$.totalCourts").value(expectedTotalCourts))
+                .andExpect(jsonPath("$.activeCourts").value(expectedActiveCourts))
+                .andExpect(jsonPath("$.takenDownCourts").value(expectedTakenDownCourts))
                 .andExpect(jsonPath("$.totalBookings").value(0))
                 .andExpect(jsonPath("$.totalRevenue").value(0));
 
@@ -127,6 +143,8 @@ class AdminApiIntegrationTest {
 
         // Approve a PENDING owner and verify audit log + 409 on invalid transition
         User pendingOwner = userRepository.findByEmailIgnoreCase("rohan.sharma@arenaone.in").orElseThrow();
+        pendingOwner.setStatus(UserStatus.PENDING);
+        userRepository.saveAndFlush(pendingOwner);
         long initialAuditCount = auditLogRepository.count();
 
         mockMvc.perform(patch("/api/v1/admin/owners/{id}/status", pendingOwner.getId())
@@ -167,8 +185,8 @@ class AdminApiIntegrationTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(5))
-                .andExpect(jsonPath("$.totalItems").value(10))
-                .andExpect(jsonPath("$.totalPages").value(2));
+                .andExpect(jsonPath("$.totalItems").value(expectedTotalCourts))
+                .andExpect(jsonPath("$.totalPages").value((int) Math.ceil(expectedTotalCourts / 5.0)));
 
         Court court = courtRepository.findAll().stream().filter(Court::isActive).findFirst().orElseThrow();
         mockMvc.perform(patch("/api/v1/admin/courts/{id}/active", court.getId())

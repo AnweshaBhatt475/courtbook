@@ -31,4 +31,6 @@ app:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
   google:
     client-id: ${GOOGLE_CLIENT_ID:199341654898-fi5ggs7dnhf5oiukuj9h7bjrcj63gm27.apps.googleusercontent.com}
+  booking:
+    hold-minutes: ${BOOKING_HOLD_MINUTES:10}
   seed-demo-data: true

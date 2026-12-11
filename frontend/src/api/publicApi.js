@@ -23,3 +23,19 @@ export async function getPublicCourts({
     totalPages: data.totalPages ?? 0,
   }
 }
+
+export async function getPublicCourt(courtId) {
+  const { data } = await apiClient.get(`/courts/${courtId}`)
+  return data
+}
+
+export async function getCourtAvailability(courtId, date) {
+  const { data } = await apiClient.get(`/courts/${courtId}/availability`, {
+    params: { date },
+  })
+  return {
+    courtId: data.courtId ?? courtId,
+    date: data.date ?? date,
+    slots: Array.isArray(data.slots) ? data.slots : [],
+  }
+}

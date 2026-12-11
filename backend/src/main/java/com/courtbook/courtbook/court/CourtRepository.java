@@ -59,6 +59,30 @@ public interface CourtRepository extends JpaRepository<Court, UUID> {
             @Param("sport") String sport,
             Pageable pageable);
 
+    @Query("""
+            SELECT new com.courtbook.courtbook.court.PublicCourtDetailDto(
+                c.id, c.name, c.sport, c.city, c.address, c.description, c.imageUrl, o.name
+            )
+            FROM Court c
+            JOIN c.owner o
+            WHERE c.id = :id
+              AND c.active = true
+              AND o.status = :ownerStatus
+            """)
+    Optional<PublicCourtDetailDto> findPublicCourtDetailById(
+            @Param("id") UUID id,
+            @Param("ownerStatus") UserStatus ownerStatus);
+
+    @Query("""
+            SELECT COUNT(c) > 0
+            FROM Court c
+            JOIN c.owner o
+            WHERE c.id = :id
+              AND c.active = true
+              AND o.status = :ownerStatus
+            """)
+    boolean isPublicCourtActive(@Param("id") UUID id, @Param("ownerStatus") UserStatus ownerStatus);
+
     boolean existsByNameIgnoreCaseAndOwnerId(String name, UUID ownerId);
 
     long countByActiveTrue();

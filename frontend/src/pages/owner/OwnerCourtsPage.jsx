@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import CourtFormModal from '../../components/CourtFormModal'
 import DataTable from '../../components/DataTable'
 import Toast from '../../components/Toast'
@@ -168,14 +168,22 @@ export default function OwnerCourtsPage() {
       headerClassName: 'text-right',
       cellClassName: 'text-right',
       render: (court) => (
-        <button
-          type="button"
-          disabled={loadingEditId === court.id}
-          onClick={() => handleOpenEdit(court)}
-          className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60"
-        >
-          {loadingEditId === court.id ? 'Loading...' : 'Edit'}
-        </button>
+        <div className="inline-flex items-center justify-end gap-2">
+          <Link
+            to={`/owner/courts/${court.id}/slots`}
+            className="rounded-lg border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700 hover:bg-green-100"
+          >
+            Timings
+          </Link>
+          <button
+            type="button"
+            disabled={loadingEditId === court.id}
+            onClick={() => handleOpenEdit(court)}
+            className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60"
+          >
+            {loadingEditId === court.id ? 'Loading...' : 'Edit'}
+          </button>
+        </div>
       ),
     },
   ]
